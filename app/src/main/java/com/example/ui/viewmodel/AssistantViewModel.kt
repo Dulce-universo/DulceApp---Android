@@ -314,7 +314,7 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
      */
     fun speak(text: String) {
         val settings = settingsState.value
-        if (!settings.voiceEnabled || textToSpeech == null) return
+        if (!settings.voiceEnabled || textToSpeech == null || !isTtsInitialized) return
 
         viewModelScope.launch(Dispatchers.Main) {
             _isSpeaking.value = true
@@ -326,7 +326,7 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
                     val cleanText = text.replace(Regex("[\\p{So}\\p{Cn}]"), "")
                     speak(cleanText, TextToSpeech.QUEUE_FLUSH, null, "dulce_sentence")
                 }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 e.printStackTrace()
             }
             // Simulate speaking animation matching standard sentence word counts (approx. 100ms per word + base 500ms)
@@ -339,8 +339,10 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun stopSpeaking() {
         try {
-            textToSpeech?.stop()
-        } catch (e: Exception) {
+            if (isTtsInitialized) {
+                textToSpeech?.stop()
+            }
+        } catch (e: Throwable) {
             e.printStackTrace()
         }
         _isSpeaking.value = false
@@ -455,8 +457,10 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
     override fun onCleared() {
         super.onCleared()
         try {
-            textToSpeech?.shutdown()
-        } catch (e: Exception) {
+            if (isTtsInitialized) {
+                textToSpeech?.shutdown()
+            }
+        } catch (e: Throwable) {
             e.printStackTrace()
         }
     }
