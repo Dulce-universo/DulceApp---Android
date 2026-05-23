@@ -84,11 +84,11 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
                             isTtsInitialized = true
                         }
                     }
-                } catch (e: Exception) {
+                } catch (e: Throwable) {
                     e.printStackTrace()
                 }
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             e.printStackTrace()
             textToSpeech = null
         }
