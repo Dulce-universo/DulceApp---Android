@@ -1,0 +1,553 @@
+package com.example.ui.screens
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.database.MessageEntity
+import com.example.ui.viewmodel.AssistantViewModel
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ChatScreen(
+    viewModel: AssistantViewModel,
+    modifier: Modifier = Modifier
+) {
+    val messages by viewModel.messageList.collectAsStateWithLifecycle()
+    val isGenerating by viewModel.isGenerating.collectAsStateWithLifecycle()
+    val voiceModeActive by viewModel.voiceModeActive.collectAsStateWithLifecycle()
+    val isSpeaking by viewModel.isSpeaking.collectAsStateWithLifecycle()
+    val settings by viewModel.settingsState.collectAsStateWithLifecycle()
+
+    var textInput by remember { mutableStateOf("") }
+    val listState = rememberLazyListState()
+    val coroutineScope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+
+    // Auto-scroll to bottom of chat
+    LaunchedEffect(messages.size, isGenerating) {
+        if (messages.isNotEmpty()) {
+            listState.animateScrollToItem(messages.size - 1)
+        }
+    }
+
+    // Color definitions based on chosen gender profile
+    val isDulce = settings.assistantType == "DULCE"
+    val primaryThemeColor = if (isDulce) Color(0xFFFF8A9F) else Color(0xFF00ADB5)
+    val secondaryThemeColor = if (isDulce) Color(0xFFFFE0E6) else Color(0xFFEEEEEE)
+    val assistantBubbleBg = if (isDulce) Color(0xFFFFF0F3) else Color(0xFFE3FAF4)
+    val assistantName = if (isDulce) "Dulce" else "Diego"
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(if (isGenerating || isSpeaking) Color.Green else Color.Gray)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text(
+                                text = "Asistente: $assistantName",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            )
+                            Text(
+                                text = if (isSpeaking) "Hablando contigo..." else if (isGenerating) "Pensando..." else "En línea",
+                                style = MaterialTheme.typography.bodySmall.copy(color = Color.Gray)
+                            )
+                        }
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { viewModel.clearChatHistory() }) {
+                        Icon(Icons.Default.Delete, contentDescription = "Limpiar conversación")
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
+            )
+        },
+        modifier = modifier
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.surface,
+                            if (isDulce) Color(0xFFFFF5F7) else Color(0xFFF2FBFC)
+                        )
+                    )
+                )
+        ) {
+            if (voiceModeActive) {
+                // VOICE MODE VIEW (Ambient glowing Orb canvas)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    // Radial background glow matching tailwind from-[#FFD8E4] to-transparent
+                    val color1 = com.example.ui.theme.ArtisticSoftPink.copy(alpha = 0.5f)
+                    val color2 = com.example.ui.theme.ArtisticSoftLavender.copy(alpha = 0.3f)
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(color1, color2, Color.Transparent),
+                                radius = size.minDimension * 0.7f
+                            )
+                        )
+                    }
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(20.dp)
+                            .verticalScroll(androidx.compose.foundation.rememberScrollState())
+                    ) {
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Text(
+                            text = if (isSpeaking) "Escuchando a $assistantName..." else "Pulsa y habla con DulceApp",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = com.example.ui.theme.ArtisticAccentPlum,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        // Gorgeous gradient-to-tr from-[#FFD8E4] to-[#E8DEF8] orb border card
+                        val infiniteTransition = rememberInfiniteTransition(label = "orb")
+                        val scale by infiniteTransition.animateFloat(
+                            initialValue = 0.98f,
+                            targetValue = if (isSpeaking || isGenerating) 1.05f else 1.01f,
+                            animationSpec = infiniteRepeatable(
+                                animation = tween(800, easing = LinearOutSlowInEasing),
+                                repeatMode = RepeatMode.Reverse
+                            ),
+                            label = "scale"
+                        )
+
+                        Surface(
+                            shape = RoundedCornerShape(60.dp),
+                            color = Color.Transparent,
+                            border = androidx.compose.foundation.BorderStroke(4.dp, Color.White),
+                            shadowElevation = 12.dp,
+                            modifier = Modifier
+                                .size(170.dp)
+                                .clickable {
+                                    // Simulates an interactive speech prompt in the gorgeous orb
+                                    val demoQueries = listOf(
+                                        "¿Cómo estás hoy cariño?",
+                                        "Cuéntame un chiste travieso",
+                                        "¿Qué planes proactivos tienes hoy?",
+                                        "Dime algo romántico"
+                                    )
+                                    val randomQuery = demoQueries.random()
+                                    viewModel.sendMessage(randomQuery)
+                                }
+                                .graphicsLayer(scaleX = scale, scaleY = scale)
+                                .testTag("orb_voice_button")
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(
+                                                com.example.ui.theme.ArtisticSoftPink,
+                                                com.example.ui.theme.ArtisticSoftLavender,
+                                                com.example.ui.theme.ArtisticSoftPink
+                                            )
+                                        )
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        text = if (isDulce) "👱🏻‍♀️" else "👱🏻‍♂️",
+                                        fontSize = 54.sp
+                                    )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    // Animated audio tick lines (flex volume layout equivalent)
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        val tickHeight1 = if (isSpeaking) 24.dp else 12.dp
+                                        val tickHeight2 = if (isSpeaking) 12.dp else 18.dp
+                                        val tickHeight3 = if (isSpeaking) 20.dp else 8.dp
+
+                                        Box(modifier = Modifier.size(5.dp, tickHeight1).clip(RoundedCornerShape(3.dp)).background(com.example.ui.theme.ArtisticAccentPlum))
+                                        Box(modifier = Modifier.size(5.dp, tickHeight2).clip(RoundedCornerShape(3.dp)).background(com.example.ui.theme.ArtisticAccentPlum))
+                                        Box(modifier = Modifier.size(5.dp, tickHeight3).clip(RoundedCornerShape(3.dp)).background(com.example.ui.theme.ArtisticAccentPlum))
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        // Suggested Quote representation exactly as designed in HTML Mockup!
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color.White,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.ArtisticSoftLavender),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Text(
+                                    text = if (isSpeaking) {
+                                        "\"¡Me alegra escucharte! Estoy lista para responder preguntas sobre nuestro viaje o tus alarmas. ✨\""
+                                    } else {
+                                        "\"¡Hola! Estaba pensando en tu viaje a Cartagena. ¿Quieres que reserve el hotel con vista al mar que te gustó? 🌊\""
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        color = com.example.ui.theme.ArtisticTextHeader,
+                                        fontWeight = FontWeight.Medium,
+                                        lineHeight = 20.sp,
+                                        textAlign = TextAlign.Center
+                                    ),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        // Shortcuts Grid as seen in mockup: Viajes, Editor AI, Agenda, Mensajes
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OpenShortcutButton(
+                                    label = "Viajes",
+                                    emoji = "✈️",
+                                    onClick = { viewModel.sendMessage("Ayúdame con mi viaje a Cartagena") },
+                                    modifier = Modifier.weight(1f).testTag("shortcut_btn_viajes")
+                                )
+
+                                OpenShortcutButton(
+                                    label = "Editor AI",
+                                    emoji = "🎬",
+                                    onClick = { viewModel.sendMessage("Quiero usar el Editor de presets multimedia") },
+                                    modifier = Modifier.weight(1f).testTag("shortcut_btn_editor")
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OpenShortcutButton(
+                                    label = "Agenda",
+                                    emoji = "📅",
+                                    onClick = { viewModel.sendMessage("Organiza mi agenda y alarmas") },
+                                    modifier = Modifier.weight(1f).testTag("shortcut_btn_agenda")
+                                )
+
+                                OpenShortcutButton(
+                                    label = "Mensajes",
+                                    emoji = "💬",
+                                    onClick = { viewModel.sendMessage("Escríbele un lindo mensaje a mis contactos") },
+                                    modifier = Modifier.weight(1f).testTag("shortcut_btn_mensajes")
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        // Text switcher button
+                        TextButton(
+                            onClick = { viewModel.setVoiceMode(false) },
+                            colors = ButtonDefaults.textButtonColors(contentColor = com.example.ui.theme.ArtisticAccentPlum)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Alternar a Modo Chat Escrito")
+                            }
+                        }
+                    }
+                }
+            } else {
+                // STANDARD CHAT VIEW
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
+                    if (messages.isEmpty()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(32.dp),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                imageVector = if (isDulce) Icons.Default.Favorite else Icons.Default.TagFaces,
+                                contentDescription = null,
+                                tint = primaryThemeColor.copy(alpha = 0.3f),
+                                modifier = Modifier.size(80.dp)
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(
+                                text = "Comienza a charlar con DulceApp!",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "Como tu asistente emotiva, puedes hablarme por voz o texto de lo que quieras. ¡Pregúntame sobre alarmas, viajes o notas!",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.Gray,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    } else {
+                        LazyColumn(
+                            state = listState,
+                            contentPadding = PaddingValues(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            items(messages) { msg ->
+                                MessageBubble(message = msg, primaryColor = primaryThemeColor, bubbleBg = assistantBubbleBg, assistantName = assistantName)
+                            }
+
+                            if (isGenerating) {
+                                item {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(end = 64.dp)
+                                    ) {
+                                        Card(
+                                            shape = RoundedCornerShape(16.dp, 16.dp, 16.dp, 0.dp),
+                                            colors = CardDefaults.cardColors(containerColor = assistantBubbleBg),
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(12.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(16.dp),
+                                                    strokeWidth = 2.dp,
+                                                    color = primaryThemeColor
+                                                )
+                                                Spacer(modifier = Modifier.width(8.dp))
+                                                Text(
+                                                    text = "Escribiendo respuesta dulce...",
+                                                    fontSize = 13.sp,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // BOTTOM TEXT INPUT FIELD
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    tonalElevation = 4.dp
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .windowInsetsPadding(WindowInsets.navigationBars),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Voice mode toggle quick button
+                        IconButton(
+                            onClick = { viewModel.setVoiceMode(true) },
+                            colors = IconButtonDefaults.iconButtonColors(contentColor = primaryThemeColor)
+                        ) {
+                            Icon(Icons.Default.Mic, contentDescription = "Modo con voz")
+                        }
+
+                        TextField(
+                            value = textInput,
+                            onValueChange = { textInput = it },
+                            placeholder = { Text("Pregúntale algo a tu asistente...") },
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = Color.Transparent,
+                                unfocusedContainerColor = Color.Transparent,
+                                disabledContainerColor = Color.Transparent,
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("chat_text_input")
+                        )
+
+                        Spacer(modifier = Modifier.width(4.dp))
+
+                        IconButton(
+                            onClick = {
+                                if (textInput.isNotBlank()) {
+                                    viewModel.sendMessage(textInput)
+                                    textInput = ""
+                                    focusManager.clearFocus()
+                                }
+                            },
+                            enabled = textInput.isNotBlank() || isGenerating,
+                            colors = IconButtonDefaults.iconButtonColors(
+                                containerColor = if (textInput.isNotBlank()) primaryThemeColor else Color.Transparent,
+                                contentColor = if (textInput.isNotBlank()) Color.White else Color.Gray
+                            ),
+                            modifier = Modifier.testTag("chat_send_button")
+                        ) {
+                            Icon(Icons.Default.Send, contentDescription = "Enviar mensaje")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun MessageBubble(
+    message: MessageEntity,
+    primaryColor: Color,
+    bubbleBg: Color,
+    assistantName: String
+) {
+    val isUser = message.sender == "user"
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
+    ) {
+        if (!isUser) {
+            Column(
+                modifier = Modifier
+                    .padding(end = 8.dp)
+                    .align(Alignment.Bottom)
+            ) {
+                // Assistant Letter avatar
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(primaryColor),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = assistantName.take(1),
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp
+                    )
+                }
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .widthIn(max = 280.dp)
+        ) {
+            Card(
+                shape = if (isUser) {
+                    RoundedCornerShape(16.dp, 16.dp, 0.dp, 16.dp)
+                } else {
+                    RoundedCornerShape(16.dp, 16.dp, 16.dp, 0.dp)
+                },
+                colors = CardDefaults.cardColors(
+                    containerColor = if (isUser) primaryColor else bubbleBg
+                )
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(
+                        text = message.content,
+                        fontSize = 15.sp,
+                        color = if (isUser) Color.White else MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun OpenShortcutButton(
+    label: String,
+    emoji: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Button(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color.White,
+            contentColor = com.example.ui.theme.ArtisticTextHeader
+        ),
+        border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.ArtisticSoftLavender),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+        modifier = modifier
+            .height(56.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Start,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(emoji, fontSize = 18.sp)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+

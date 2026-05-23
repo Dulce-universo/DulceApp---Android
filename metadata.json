@@ -1,0 +1,6 @@
+{
+  "name": "DulceApp",
+  "description": "Una asistente personal inteligente y autónoma con una personalidad cálida, juguetona y empática. Soporta voz, chat, simulación de control de dispositivo, edición de multimedia y planificación compleja.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
