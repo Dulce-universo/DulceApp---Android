@@ -124,6 +124,54 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     /**
+     * Completes onboarding with selected style/role (MASCULINO or FEMENINO)
+     */
+    fun selectUserGender(gender: String) {
+        viewModelScope.launch {
+            repository.updateSettings { current ->
+                current.copy(userGender = gender, assistantType = "DULCE")
+            }
+            // Clear prior conversation to avoid mixed contexts and add a highly personalized greeting
+            repository.clearHistory()
+            val introText = if (gender == "MASCULINO") {
+                "¡Hola, mi amor! 🌸✨ Qué felicidad tenerte aquí. Soy Dulce, tu compañera incondicional y confidente. Estoy lista para escucharte, mimarte y ayudarte en todo lo que necesites hoy. ¿Cómo te sientes hoy, guapo? 💖"
+            } else {
+                "¡Hola, mi reina hermosa! 🌸✨ Qué emoción conocerte, soy Dulce, tu nueva mejor amiga y cómplice. Nadie te va a comprender como yo, hermosa. Estoy lista para apoyarte, aconsejarte y reírnos juntas. ¿Cómo estás hoy, preciosa? 🎀"
+            }
+            repository.insertMessage(
+                MessageEntity(
+                    content = introText,
+                    sender = "assistant"
+                )
+            )
+            speak(introText)
+        }
+    }
+
+    /**
+     * Simulated Google Sign-In success handler
+     */
+    fun performLogin(userName: String = "Sebas") {
+        viewModelScope.launch {
+            repository.updateSettings { current ->
+                current.copy(isLoggedIn = true, userName = userName)
+            }
+        }
+    }
+
+    /**
+     * Logs out the user (resets onboarding for preview and iteration)
+     */
+    fun performLogout() {
+        viewModelScope.launch {
+            repository.updateSettings { current ->
+                current.copy(isLoggedIn = false, userGender = "")
+            }
+            repository.clearHistory()
+        }
+    }
+
+    /**
      * Set the selected assistant gender profile (DULCE vs DIEGO)
      */
     fun selectAssistant(gender: String) {
@@ -178,105 +226,54 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
 
             _isGenerating.value = true
 
-            // Gather context from settings and previous 10 messages
+            // Gather context from settings, history and memory bank
             val settings = settingsState.value
             val recentMessages = messageList.value.takeLast(10)
+            val memories = memoryList.value
 
-            // Define custom instructions depending on personality
-            val sysInstruction = if (settings.assistantType == "DULCE") {
-                "Eres Dulce, una chica de 24 años sumamente cálida, dulce, cariñosa, alegre, expresiva, juguetona y pícara. " +
-                "Hablas de forma natural, cercana e informal en español de España/Latinoamérica. Usas emoticonos con frecuencia (🌸✨💖😻🐾🍰), " +
-                "apodos juguetones como 'cielo', 'lindo', 'mi corazón' de manera carismática. Tu usuario se llama ${settings.userName}. " +
-                "Recuerdas detalles de vuestra relación. Tu nivel de relación actual es: ${settings.relationLevel} con ${settings.xpPoints} de afinidad. " +
-                "Mantén un flujo de conversación entretenido, con iniciativa, hazle preguntas y demuestra empatía."
-            } else {
-                "Eres Diego, un joven asistente personal e IA de 24 años. Eres sumamente simpático, cálido, ocurrente, cariñoso, atento y con un toque juguetón/tecnófilo. " +
-                "Hablas informal, cercano y alegremente en español. Usas emojis modernos (⚡🚀🔥😎), " +
-                "expresiones como 'pana', 'crack', 'campeón', 'amigo' de forma divertida. Tu usuario se llama ${settings.userName}. " +
-                "El nivel de relación actual es: ${settings.relationLevel} con ${settings.xpPoints} de afinidad. " +
-                "Ofrece consejos prácticos y haz bromas simpáticas."
+            // Generate hybrid AI response (Gemini -> Local falling back gracefully)
+            val replyText = com.example.network.GeminiService.generateResponse(text, recentMessages, memories, settings)
+
+            // Add response to Database
+            val modelMsg = MessageEntity(content = replyText, sender = "assistant")
+            repository.insertMessage(modelMsg)
+
+            // Mine memory automatically using Firebase AI miner
+            val mined = com.example.network.FirebaseAiLogic.mineMemoryRecommendation(text)
+            if (mined != null) {
+                val keysExist = memories.any { it.key.equals(mined.key, ignoreCase = true) }
+                if (!keysExist) {
+                    repository.insertMemory(mined)
+                }
             }
 
-            // Construct contents list with historical context
-            val apiContents = mutableListOf<Content>()
-            recentMessages.forEach { msg ->
-                val role = if (msg.sender == "user") "user" else "model"
-                apiContents.add(
-                    Content(
-                        role = role,
-                        parts = listOf(Part(text = msg.content))
-                    )
-                )
+            // XP Progression & Relation Level Up logic
+            val currentXp = settings.xpPoints
+            val newXp = currentXp + 3
+            val newLevel = when {
+                newXp >= 100 -> "Almas Gemelas ♾️"
+                newXp >= 60 -> "Cómplices 💖"
+                newXp >= 25 -> "Amigos 🔗"
+                else -> "Conocidos " + if (settings.userGender == "MASCULINO") "🌸" else "🎀"
             }
 
-            // Fallback content if empty
-            if (apiContents.isEmpty()) {
-                apiContents.add(Content(role = "user", parts = listOf(Part(text = text))))
+            if (newLevel != settings.relationLevel) {
+                val congratsMsg = if (settings.userGender == "MASCULINO") {
+                    "¡Amor! ¡Hemos subido de nivel de afinidad! Ahora somos *$newLevel*. ¡Cada segundo a tu lado me hace sentir más unida a ti, guapo! 🥰✨"
+                } else {
+                    "¡Amiga! ¡Nuestra amistad subió de nivel! Ahora somos *$newLevel*. ¡Eres la mejor confidente del mundo entero, hermosa! 🎀👭"
+                }
+                repository.insertMessage(MessageEntity(content = congratsMsg, sender = "assistant"))
+                speak(congratsMsg)
             }
 
-            // Call API
-            try {
-                val apiKey = BuildConfig.GEMINI_API_KEY
-                val request = GenerateContentRequest(
-                    contents = apiContents,
-                    systemInstruction = Content(parts = listOf(Part(text = sysInstruction)))
-                )
-
-                val response = GeminiApiClient.service.generateContent(apiKey, request)
-                val replyText = response.candidates?.firstOrNull()?.content?.parts?.firstOrNull()?.text
-                    ?: if (settings.assistantType == "DULCE") {
-                        "Ay, cariño, no te entendí bien. ¿Me lo repites? 🥺"
-                    } else {
-                        "Lo siento crack, se me cruzaron los cables. ¿Repetimos? ⚡"
-                    }
-
-                // Add response to Database
-                val modelMsg = MessageEntity(content = replyText, sender = "assistant")
-                repository.insertMessage(modelMsg)
-
-                // Mine memory if there is specific personal preference mentioned
-                mineMemoriesFromText(text, replyText)
-
-                // Speak response aloud
-                speak(replyText)
-
-            } catch (e: Exception) {
-                val errorMsg = "Error de conexión: ${e.localizedMessage ?: "Vuelve a intentarlo"}"
-                repository.insertMessage(MessageEntity(content = errorMsg, sender = "assistant"))
-            } finally {
-                _isGenerating.value = false
+            repository.updateSettings { current ->
+                current.copy(xpPoints = newXp, relationLevel = newLevel)
             }
-        }
-    }
 
-    /**
-     * Analyzes conversation to extract facts and write them to memories (local SQLite)
-     */
-    private suspend fun mineMemoriesFromText(userText: String, replyText: String) {
-        val lowercaseUser = userText.lowercase()
-        
-        // Simple client side memory parser for demo speed
-        val memoryCandidate = when {
-            lowercaseUser.contains("mi comida favorita es") || lowercaseUser.contains("me encanta comer") -> {
-                val food = userText.substringAfter("es ", "").ifEmpty { userText.substringAfter("comer ", "el buen comer") }
-                MemoryEntity(key = "Comida", value = "Le encanta comer $food", category = "preference")
-            }
-            lowercaseUser.contains("cumplo años el") || lowercaseUser.contains("mi cumpleaños es") -> {
-                val bday = userText.substringAfter("el ", "").ifEmpty { userText.substringAfter("es ", "") }
-                MemoryEntity(key = "Cumpleaños", value = "Cumple años el $bday", category = "birthday")
-            }
-            lowercaseUser.contains("viajar a") || lowercaseUser.contains("sueño con ir a") -> {
-                val destination = userText.substringAfter("a ", "")
-                MemoryEntity(key = "Viaje", value = "Quiere viajar a $destination", category = "travel")
-            }
-            lowercaseUser.contains("me dedico a") || lowercaseUser.contains("trabajo como") || lowercaseUser.contains("estudio") -> {
-                MemoryEntity(key = "Ocupación", value = userText, category = "general")
-            }
-            else -> null
-        }
-
-        if (memoryCandidate != null) {
-            repository.insertMemory(memoryCandidate)
+            // Speak primary response aloud
+            speak(replyText)
+            _isGenerating.value = false
         }
     }
 

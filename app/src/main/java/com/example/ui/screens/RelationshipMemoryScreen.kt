@@ -31,9 +31,9 @@ fun RelationshipMemoryScreen(
     val memories by viewModel.memoryList.collectAsStateWithLifecycle()
     val settings by viewModel.settingsState.collectAsStateWithLifecycle()
 
-    val isDulce = settings.assistantType == "DULCE"
-    val accentColor = if (isDulce) Color(0xFFFF8A9F) else Color(0xFF00ADB5)
-    val assistantName = if (isDulce) "Dulce" else "Diego"
+    val isRomantic = settings.userGender == "MASCULINO"
+    val accentColor = if (isRomantic) Color(0xFFFF007F) else Color(0xFF00F3FF) // Neon Pink/Magenta vs Neon Cyan
+    val assistantName = "Dulce"
 
     var searchQuery by remember { mutableStateOf("") }
     var showAddDialog by remember { mutableStateOf(false) }
@@ -57,7 +57,7 @@ fun RelationshipMemoryScreen(
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(Color(0xFF0F0B1E)) // Deep Space dark canvas background
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -65,7 +65,8 @@ fun RelationshipMemoryScreen(
         item {
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF1D1433)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.05f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -78,7 +79,7 @@ fun RelationshipMemoryScreen(
                             text = "Nivel de Relación",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = Color.White.copy(alpha = 0.6f)
                         )
                         Box(
                             modifier = Modifier
@@ -101,7 +102,7 @@ fun RelationshipMemoryScreen(
                         text = "Afinidad con $assistantName",
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = Color.White
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -160,7 +161,8 @@ fun RelationshipMemoryScreen(
         item {
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = accentColor.copy(alpha = 0.05f)),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF1D1433).copy(alpha = 0.7f)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, accentColor.copy(alpha = 0.2f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -171,16 +173,104 @@ fun RelationshipMemoryScreen(
                             text = "Modo Proactivo del Día",
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = Color.White
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "El clima local marca mañana templada en tu zona. $assistantName sugiere aprovechar para organizar tu viaje planificado a Cartagena o refrescar tu alarma temprano.",
                         fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = Color.White.copy(alpha = 0.7f),
                         lineHeight = 16.sp
                     )
+                }
+            }
+        }
+
+        // VOICE AND SYNTHESIZER SETTINGS PANEL (Friendly Configuration)
+        item {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF1D1433)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.05f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.VolumeUp, contentDescription = null, tint = accentColor)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Sintetizador de Voz Dulce",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = Color.White
+                            )
+                        }
+                        Switch(
+                            checked = settings.voiceEnabled,
+                            onCheckedChange = { viewModel.updateVoiceConfig(settings.voiceSpeed, settings.voicePitch, it) },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = accentColor,
+                                uncheckedThumbColor = Color.Gray,
+                                uncheckedTrackColor = Color.White.copy(alpha = 0.1f)
+                            ),
+                            modifier = Modifier.testTag("voice_enabled_switch")
+                        )
+                    }
+
+                    if (settings.voiceEnabled) {
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        // Speed pitch sliders
+                        Text(
+                            text = "Velocidad de habla: ${String.format("%.1fx", settings.voiceSpeed)}",
+                            fontSize = 12.sp,
+                            color = Color.White.copy(alpha = 0.8f)
+                        )
+                        Slider(
+                            value = settings.voiceSpeed,
+                            onValueChange = { viewModel.updateVoiceConfig(it, settings.voicePitch, settings.voiceEnabled) },
+                            valueRange = 0.5f..1.8f,
+                            colors = SliderDefaults.colors(
+                                thumbColor = accentColor,
+                                activeTrackColor = accentColor,
+                                inactiveTrackColor = Color.White.copy(alpha = 0.1f)
+                            ),
+                            modifier = Modifier.testTag("voice_speed_slider")
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Text(
+                            text = "Tono de la voz: ${String.format("%.1fx", settings.voicePitch)}",
+                            fontSize = 12.sp,
+                            color = Color.White.copy(alpha = 0.8f)
+                        )
+                        Slider(
+                            value = settings.voicePitch,
+                            onValueChange = { viewModel.updateVoiceConfig(settings.voiceSpeed, it, settings.voiceEnabled) },
+                            valueRange = 0.5f..1.8f,
+                            colors = SliderDefaults.colors(
+                                thumbColor = accentColor,
+                                activeTrackColor = accentColor,
+                                inactiveTrackColor = Color.White.copy(alpha = 0.1f)
+                            ),
+                            modifier = Modifier.testTag("voice_pitch_slider")
+                        )
+                    } else {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Sintetizador desactivado. Dulce solo responderá en burbujas escritas.",
+                            fontSize = 11.sp,
+                            color = Color.Gray
+                        )
+                    }
                 }
             }
         }
@@ -196,7 +286,7 @@ fun RelationshipMemoryScreen(
                     text = "Memorias a Largo Plazo (${filteredMemories.size})",
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = accentColor
                 )
                 Button(
                     onClick = { showAddDialog = true },
@@ -219,11 +309,17 @@ fun RelationshipMemoryScreen(
             TextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("Buscar recuerdos y preferencias...") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                placeholder = { Text("Buscar recuerdos y preferencias...", color = Color.White.copy(alpha = 0.4f)) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = accentColor) },
                 colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.White.copy(alpha = 0.05f),
+                    unfocusedContainerColor = Color.White.copy(alpha = 0.05f),
                     focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent
+                    unfocusedIndicatorColor = Color.Transparent,
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    focusedLeadingIconColor = accentColor,
+                    unfocusedLeadingIconColor = Color.White.copy(alpha = 0.4f)
                 ),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
@@ -237,7 +333,8 @@ fun RelationshipMemoryScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1D1433)),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.05f))
                 ) {
                     Column(
                         modifier = Modifier
@@ -248,20 +345,20 @@ fun RelationshipMemoryScreen(
                         Icon(
                             Icons.Default.CardMembership,
                             contentDescription = null,
-                            tint = Color.LightGray,
+                            tint = accentColor.copy(alpha = 0.4f),
                             modifier = Modifier.size(40.dp)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "Aún no hay memorias",
                             fontSize = 13.sp,
-                            color = Color.Gray,
+                            color = Color.White,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
                             text = "Dile algo como 'Me encanta comer Sushi' o agrégalo arriba.",
                             fontSize = 11.sp,
-                            color = Color.Gray,
+                            color = Color.White.copy(alpha = 0.6f),
                             textAlign = TextAlign.Center
                         )
                     }
@@ -273,7 +370,8 @@ fun RelationshipMemoryScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("memory_card_${memory.id}"),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1D1433)),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.05f))
                 ) {
                     Row(
                         modifier = Modifier
@@ -287,7 +385,7 @@ fun RelationshipMemoryScreen(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(4.dp))
-                                        .background(accentColor.copy(alpha = 0.2f))
+                                        .background(accentColor.copy(alpha = 0.15f))
                                         .padding(horizontal = 6.dp, vertical = 2.dp)
                                 ) {
                                     Text(
@@ -302,20 +400,20 @@ fun RelationshipMemoryScreen(
                                     text = memory.key,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = Color.White
                                 )
                             }
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = memory.value,
                                 fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = Color.White.copy(alpha = 0.7f)
                             )
                         }
 
                         IconButton(
                             onClick = { viewModel.deleteMemory(memory.id) },
-                            colors = IconButtonDefaults.iconButtonColors(contentColor = Color.Red.copy(alpha = 0.6f))
+                            colors = IconButtonDefaults.iconButtonColors(contentColor = Color.Red.copy(alpha = 0.8f))
                         ) {
                             Icon(Icons.Default.Delete, contentDescription = "Eliminar de la memoria")
                         }

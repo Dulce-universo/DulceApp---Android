@@ -60,12 +60,11 @@ fun ChatScreen(
         }
     }
 
-    // Color definitions based on chosen gender profile
-    val isDulce = settings.assistantType == "DULCE"
-    val primaryThemeColor = if (isDulce) Color(0xFFFF8A9F) else Color(0xFF00ADB5)
-    val secondaryThemeColor = if (isDulce) Color(0xFFFFE0E6) else Color(0xFFEEEEEE)
-    val assistantBubbleBg = if (isDulce) Color(0xFFFFF0F3) else Color(0xFFE3FAF4)
-    val assistantName = if (isDulce) "Dulce" else "Diego"
+    // Color definitions based on adaptive romantic vs friendship selections (Always Dulce 24 yo)
+    val isRomantic = settings.userGender == "MASCULINO"
+    val primaryThemeColor = if (isRomantic) Color(0xFFFF007F) else Color(0xFF00F3FF) // Neon Pink/Magenta vs Neon Cyan
+    val assistantBubbleBg = Color(0xFF1D1433) // Space deep glass card
+    val assistantName = "Dulce"
 
     Scaffold(
         topBar = {
@@ -81,23 +80,25 @@ fun ChatScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Column {
                             Text(
-                                text = "Asistente: $assistantName",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                text = "Dulce",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = Color.White)
                             )
                             Text(
                                 text = if (isSpeaking) "Hablando contigo..." else if (isGenerating) "Pensando..." else "En línea",
-                                style = MaterialTheme.typography.bodySmall.copy(color = Color.Gray)
+                                style = MaterialTheme.typography.bodySmall.copy(color = Color.White.copy(alpha = 0.6f))
                             )
                         }
                     }
                 },
                 actions = {
                     IconButton(onClick = { viewModel.clearChatHistory() }) {
-                        Icon(Icons.Default.Delete, contentDescription = "Limpiar conversación")
+                        Icon(Icons.Default.Delete, contentDescription = "Limpiar conversación", tint = Color.White.copy(alpha = 0.8f))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    containerColor = Color(0xFF0F0B1E),
+                    titleContentColor = Color.White,
+                    actionIconContentColor = Color.White
                 )
             )
         },
@@ -110,8 +111,8 @@ fun ChatScreen(
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            MaterialTheme.colorScheme.surface,
-                            if (isDulce) Color(0xFFFFF5F7) else Color(0xFFF2FBFC)
+                            Color(0xFF0F0B1E), // Cosmic space blue deep dark background
+                            Color(0xFF030105), // Galactic cosmic black bottom void
                         )
                     )
                 )
@@ -205,7 +206,7 @@ fun ChatScreen(
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(
-                                        text = if (isDulce) "👱🏻‍♀️" else "👱🏻‍♂️",
+                                        text = "👱🏻‍♀️",
                                         fontSize = 54.sp
                                     )
                                     Spacer(modifier = Modifier.height(6.dp))
@@ -218,9 +219,9 @@ fun ChatScreen(
                                         val tickHeight2 = if (isSpeaking) 12.dp else 18.dp
                                         val tickHeight3 = if (isSpeaking) 20.dp else 8.dp
 
-                                        Box(modifier = Modifier.size(5.dp, tickHeight1).clip(RoundedCornerShape(3.dp)).background(com.example.ui.theme.ArtisticAccentPlum))
-                                        Box(modifier = Modifier.size(5.dp, tickHeight2).clip(RoundedCornerShape(3.dp)).background(com.example.ui.theme.ArtisticAccentPlum))
-                                        Box(modifier = Modifier.size(5.dp, tickHeight3).clip(RoundedCornerShape(3.dp)).background(com.example.ui.theme.ArtisticAccentPlum))
+                                        Box(modifier = Modifier.size(5.dp, tickHeight1).clip(RoundedCornerShape(3.dp)).background(primaryThemeColor))
+                                        Box(modifier = Modifier.size(5.dp, tickHeight2).clip(RoundedCornerShape(3.dp)).background(primaryThemeColor))
+                                        Box(modifier = Modifier.size(5.dp, tickHeight3).clip(RoundedCornerShape(3.dp)).background(primaryThemeColor))
                                     }
                                 }
                             }
@@ -231,8 +232,8 @@ fun ChatScreen(
                         // Suggested Quote representation exactly as designed in HTML Mockup!
                         Surface(
                             shape = RoundedCornerShape(16.dp),
-                            color = Color.White,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.ArtisticSoftLavender),
+                            color = Color.White.copy(alpha = 0.04f),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, primaryThemeColor.copy(alpha = 0.3f)),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 8.dp)
@@ -245,7 +246,7 @@ fun ChatScreen(
                                         "\"¡Hola! Estaba pensando en tu viaje a Cartagena. ¿Quieres que reserve el hotel con vista al mar que te gustó? 🌊\""
                                     },
                                     style = MaterialTheme.typography.bodyMedium.copy(
-                                        color = com.example.ui.theme.ArtisticTextHeader,
+                                        color = Color.White.copy(alpha = 0.9f),
                                         fontWeight = FontWeight.Medium,
                                         lineHeight = 20.sp,
                                         textAlign = TextAlign.Center
@@ -267,6 +268,7 @@ fun ChatScreen(
                                     label = "Viajes",
                                     emoji = "✈️",
                                     onClick = { viewModel.sendMessage("Ayúdame con mi viaje a Cartagena") },
+                                    themeColor = primaryThemeColor,
                                     modifier = Modifier.weight(1f).testTag("shortcut_btn_viajes")
                                 )
 
@@ -274,6 +276,7 @@ fun ChatScreen(
                                     label = "Editor AI",
                                     emoji = "🎬",
                                     onClick = { viewModel.sendMessage("Quiero usar el Editor de presets multimedia") },
+                                    themeColor = primaryThemeColor,
                                     modifier = Modifier.weight(1f).testTag("shortcut_btn_editor")
                                 )
                             }
@@ -286,6 +289,7 @@ fun ChatScreen(
                                     label = "Agenda",
                                     emoji = "📅",
                                     onClick = { viewModel.sendMessage("Organiza mi agenda y alarmas") },
+                                    themeColor = primaryThemeColor,
                                     modifier = Modifier.weight(1f).testTag("shortcut_btn_agenda")
                                 )
 
@@ -293,6 +297,7 @@ fun ChatScreen(
                                     label = "Mensajes",
                                     emoji = "💬",
                                     onClick = { viewModel.sendMessage("Escríbele un lindo mensaje a mis contactos") },
+                                    themeColor = primaryThemeColor,
                                     modifier = Modifier.weight(1f).testTag("shortcut_btn_mensajes")
                                 )
                             }
@@ -303,7 +308,7 @@ fun ChatScreen(
                         // Text switcher button
                         TextButton(
                             onClick = { viewModel.setVoiceMode(false) },
-                            colors = ButtonDefaults.textButtonColors(contentColor = com.example.ui.theme.ArtisticAccentPlum)
+                            colors = ButtonDefaults.textButtonColors(contentColor = primaryThemeColor)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -329,7 +334,7 @@ fun ChatScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Icon(
-                                imageVector = if (isDulce) Icons.Default.Favorite else Icons.Default.TagFaces,
+                                imageVector = if (isRomantic) Icons.Default.Favorite else Icons.Default.TagFaces,
                                 contentDescription = null,
                                 tint = primaryThemeColor.copy(alpha = 0.3f),
                                 modifier = Modifier.size(80.dp)
@@ -339,13 +344,13 @@ fun ChatScreen(
                                 text = "Comienza a charlar con DulceApp!",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = Color.White
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = "Como tu asistente emotiva, puedes hablarme por voz o texto de lo que quieras. ¡Pregúntame sobre alarmas, viajes o notas!",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = Color.Gray,
+                                color = Color.White.copy(alpha = 0.6f),
                                 textAlign = TextAlign.Center
                             )
                         }
@@ -485,7 +490,7 @@ fun MessageBubble(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = assistantName.take(1),
+                        text = "D",
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp
@@ -506,13 +511,14 @@ fun MessageBubble(
                 },
                 colors = CardDefaults.cardColors(
                     containerColor = if (isUser) primaryColor else bubbleBg
-                )
+                ),
+                border = if (!isUser) androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.05f)) else null
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(
                         text = message.content,
                         fontSize = 15.sp,
-                        color = if (isUser) Color.White else MaterialTheme.colorScheme.onSurface
+                        color = Color.White
                     )
                 }
             }
@@ -525,16 +531,17 @@ fun OpenShortcutButton(
     label: String,
     emoji: String,
     onClick: () -> Unit,
+    themeColor: Color,
     modifier: Modifier = Modifier
 ) {
     Button(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = Color.White,
-            contentColor = com.example.ui.theme.ArtisticTextHeader
+            containerColor = Color.White.copy(alpha = 0.04f),
+            contentColor = Color.White
         ),
-        border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.ArtisticSoftLavender),
+        border = androidx.compose.foundation.BorderStroke(1.dp, themeColor.copy(alpha = 0.3f)),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
         modifier = modifier
             .height(56.dp)
@@ -546,7 +553,7 @@ fun OpenShortcutButton(
         ) {
             Text(emoji, fontSize = 18.sp)
             Spacer(modifier = Modifier.width(8.dp))
-            Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
         }
     }
 }

@@ -30,5 +30,7 @@ data class SettingEntity(
     val relationLevel: String = "Conocidos", // "Conocidos", "Amigos", "Cómplices", "Almas Gemelas"
     val voiceSpeed: Float = 1.0f,
     val voicePitch: Float = 1.0f,
-    val voiceEnabled: Boolean = true
+    val voiceEnabled: Boolean = true,
+    val isLoggedIn: Boolean = false,
+    val userGender: String = "" // "MASCULINO" (romantic tone) or "FEMENINO" (best friend tone)
 )

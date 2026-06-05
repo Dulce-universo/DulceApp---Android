@@ -13,38 +13,27 @@ import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme =
   darkColorScheme(
-    primary = ArtisticSoftPink,
-    secondary = ArtisticAccentPlum,
-    tertiary = ArtisticSoftLavender,
-    background = Color(0xFF1C1318), // Rich dark slate plum background
-    surface = Color(0xFF2E2028),
-    onPrimary = Color(0xFF1C1318),
+    primary = ArtisticSoftPink, // Laser neon cyan (#00F3FF)
+    secondary = ArtisticAccentPlum, // Electric neon magenta (#FF007F)
+    tertiary = ArtisticSoftLavender, // Glowing electric purple (#9F3BFF)
+    background = ArtisticBackground, // cosmic space background (#0F0B1E)
+    surface = ArtisticSoftVioletBg, // deep space glass (#1D1433)
+    onPrimary = Color(0xFF0F0B1E),
     onSecondary = Color.White,
     onTertiary = Color.White,
-    onBackground = Color(0xFFF9F0F4),
-    onSurface = Color(0xFFF9F0F4),
+    onBackground = Color.White,
+    onSurface = Color.White,
   )
 
-private val LightColorScheme =
-  lightColorScheme(
-    primary = ArtisticAccentPlum,
-    secondary = ArtisticSoftLavender,
-    tertiary = ArtisticSoftPink,
-    background = ArtisticBackground,
-    surface = ArtisticWhite,
-    onPrimary = Color.White,
-    onSecondary = ArtisticTextPrimary,
-    onTertiary = ArtisticTextPrimary,
-    onBackground = ArtisticTextPrimary,
-    onSurface = ArtisticTextPrimary,
-  )
+private val LightColorScheme = DarkColorScheme // Always default to the premium dark neon experience
+
 
 
 @Composable
 fun MyApplicationTheme(
   darkTheme: Boolean = isSystemInDarkTheme(),
-  // Dynamic color is available on Android 12+
-  dynamicColor: Boolean = true,
+  // Dynamic color is available on Android 12+ (disabling by default to preserve premium theme)
+  dynamicColor: Boolean = false,
   content: @Composable () -> Unit,
 ) {
   val colorScheme =
