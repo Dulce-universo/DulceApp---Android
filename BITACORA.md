@@ -119,3 +119,4 @@ Empezar por seguridad y persistencia antes de ampliar capacidades: migración Ro
 - Hardware: el teléfono sigue desconectado/ADB apagado como pidió el usuario; no se pudo probar reconocimiento en el Xiaomi. El proveedor de reconocimiento y su disponibilidad dependen del teléfono y deben verificarse cuando el usuario regrese.
 - Límite: es voz de una intervención; no hay escucha continua ni palabra de activación. No se ha habilitado control real del celular ni domótica.
 - Publicación: el workflow ahora toma el nombre de APK según el tag, listo para `v1.1.0-beta.2`.
+- Confirmación remota: GitHub Actions run #2 finalizó con éxito y el Release `v1.1.0-beta.2` contiene `DulceApp-1.1.0-beta.2.apk` (12,891,979 bytes) y su checksum. El `.sha256` descargado de Releases coincide exactamente con el generado localmente.
