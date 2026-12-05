@@ -22,17 +22,20 @@ android {
 
   signingConfigs {
     create("release") {
-      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
+      val keystorePath = providers.gradleProperty("DULCE_RELEASE_KEYSTORE").orNull
+        ?: System.getenv("KEYSTORE_PATH")
+        ?: "${rootDir}/my-upload-key.jks"
+      val storePassword = providers.gradleProperty("DULCE_RELEASE_STORE_PASSWORD").orNull
+        ?: System.getenv("STORE_PASSWORD")
+      val keyPassword = providers.gradleProperty("DULCE_RELEASE_KEY_PASSWORD").orNull
+        ?: System.getenv("KEY_PASSWORD")
+      val keyAlias = providers.gradleProperty("DULCE_RELEASE_KEY_ALIAS").orNull
+        ?: System.getenv("KEY_ALIAS")
+        ?: "upload"
       storeFile = file(keystorePath)
-      storePassword = System.getenv("STORE_PASSWORD")
-      keyAlias = "upload"
-      keyPassword = System.getenv("KEY_PASSWORD")
-    }
-    create("debugConfig") {
-      storeFile = file("${rootDir}/debug.keystore")
-      storePassword = "android"
-      keyAlias = "androiddebugkey"
-      keyPassword = "android"
+      this.storePassword = storePassword
+      this.keyAlias = keyAlias
+      this.keyPassword = keyPassword
     }
   }
 
@@ -44,7 +47,6 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
-      signingConfig = signingConfigs.getByName("debugConfig")
     }
   }
   compileOptions {

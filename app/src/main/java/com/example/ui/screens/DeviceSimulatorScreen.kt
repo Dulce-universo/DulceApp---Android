@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.viewmodel.AssistantViewModel
+import com.example.ui.theme.liquidGlassBackground
+import com.example.ui.theme.liquidGlassSurface
 
 @Composable
 fun DeviceSimulatorScreen(
@@ -41,16 +43,15 @@ fun DeviceSimulatorScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .liquidGlassBackground(accentColor)
             .padding(16.dp)
     ) {
         // Dashboard Title
         Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = accentColor.copy(alpha = 0.1f)
-            ),
-            modifier = Modifier.fillMaxWidth()
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            border = null,
+            modifier = Modifier.fillMaxWidth().liquidGlassSurface(accentColor, 18.dp, 10.dp)
         ) {
             Row(
                 modifier = Modifier
@@ -100,15 +101,16 @@ fun DeviceSimulatorScreen(
                 onClick = { viewModel.startAgentSimulation("MESSAGING") },
                 enabled = !isSimulating,
                 colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
                 modifier = Modifier
                     .weight(1f)
-                    .height(60.dp)
+                    .height(72.dp)
                     .testTag("agent_whatsapp_btn"),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Default.ChatBubble, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text("WhatsApp", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("WhatsApp", fontSize = 10.sp, lineHeight = 12.sp, maxLines = 2, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -116,15 +118,16 @@ fun DeviceSimulatorScreen(
                 onClick = { viewModel.startAgentSimulation("NOTIFICATIONS") },
                 enabled = !isSimulating,
                 colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
                 modifier = Modifier
                     .weight(1f)
-                    .height(60.dp)
+                    .height(72.dp)
                     .testTag("agent_notify_btn"),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Default.NotificationsActive, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text("Historial Notis", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("Historial Notis", fontSize = 10.sp, lineHeight = 12.sp, maxLines = 2, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -132,15 +135,16 @@ fun DeviceSimulatorScreen(
                 onClick = { viewModel.startAgentSimulation("ALARM") },
                 enabled = !isSimulating,
                 colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
                 modifier = Modifier
                     .weight(1f)
-                    .height(60.dp)
+                    .height(72.dp)
                     .testTag("agent_alarm_btn"),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Default.Alarm, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text("Crear Alarma", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("Crear Alarma", fontSize = 10.sp, lineHeight = 12.sp, maxLines = 2, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -148,15 +152,16 @@ fun DeviceSimulatorScreen(
                 onClick = { viewModel.startAgentSimulation("COMMUNITY") },
                 enabled = !isSimulating,
                 colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
                 modifier = Modifier
                     .weight(1f)
-                    .height(60.dp)
+                    .height(72.dp)
                     .testTag("agent_travel_btn"),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Default.FlightTakeoff, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text("Plan Cartagena", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("Plan Cartagena", fontSize = 10.sp, lineHeight = 12.sp, maxLines = 2, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
                 }
             }
         }

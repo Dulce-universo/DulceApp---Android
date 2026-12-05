@@ -33,6 +33,8 @@ import com.example.ui.screens.RelationshipMemoryScreen
 import com.example.ui.screens.LoginScreen
 import com.example.ui.screens.GenderSelectionScreen
 import com.example.ui.theme.MyApplicationTheme
+import com.example.ui.theme.liquidGlassBackground
+import com.example.ui.theme.liquidGlassSurface
 import com.example.ui.viewmodel.AssistantViewModel
 
 class MainActivity : ComponentActivity() {
@@ -72,8 +74,8 @@ fun MainAppContainer(viewModel: AssistantViewModel) {
                     shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
                     tonalElevation = 8.dp,
                     shadowElevation = 16.dp,
-                    color = MaterialTheme.colorScheme.surface,
-                    modifier = Modifier.fillMaxWidth()
+                    color = Color.Transparent,
+                    modifier = Modifier.fillMaxWidth().liquidGlassSurface(accentColor, cornerRadius = 30.dp, elevation = 18.dp)
                 ) {
                     NavigationBar(
                         modifier = Modifier
@@ -156,7 +158,8 @@ fun MainAppContainer(viewModel: AssistantViewModel) {
                     }
                 }
             },
-            modifier = Modifier.fillMaxSize()
+            containerColor = Color.Transparent,
+            modifier = Modifier.fillMaxSize().liquidGlassBackground(accentColor)
         ) { innerPadding ->
             Column(
                 modifier = Modifier
@@ -166,7 +169,7 @@ fun MainAppContainer(viewModel: AssistantViewModel) {
                 // PREMIUM RETRO-FUTURISTIC HEADER
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.background
+                    color = Color.Transparent
                 ) {
                     Column(
                         modifier = Modifier
@@ -222,11 +225,12 @@ fun MainAppContainer(viewModel: AssistantViewModel) {
                                 modifier = Modifier
                                     .size(46.dp)
                                     .clickable { viewModel.performLogout() }
+                                    .liquidGlassSurface(accentColor, cornerRadius = 24.dp, elevation = 8.dp)
                                     .testTag("logout_button_tag"),
                                 shape = CircleShape,
-                                color = com.example.ui.theme.ArtisticSoftVioletBg,
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
-                                shadowElevation = 2.dp
+                                color = Color.Transparent,
+                                border = null,
+                                shadowElevation = 0.dp
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
@@ -245,9 +249,7 @@ fun MainAppContainer(viewModel: AssistantViewModel) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(com.example.ui.theme.ArtisticSoftVioletBg)
-                                .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(16.dp))
+                                .liquidGlassSurface(accentColor, cornerRadius = 18.dp, elevation = 8.dp)
                                 .padding(horizontal = 16.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically

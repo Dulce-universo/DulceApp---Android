@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.viewmodel.AssistantViewModel
+import com.example.ui.theme.liquidGlassBackground
+import com.example.ui.theme.liquidGlassSurface
 
 @Composable
 fun MultimediaScreen(
@@ -126,7 +128,7 @@ fun MultimediaScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .liquidGlassBackground(accentColor)
             .padding(16.dp)
             .verticalScroll(rememberScrollState())
     ) {
@@ -156,9 +158,10 @@ fun MultimediaScreen(
         if (activeLabTab == 0) {
             // PHOTO LAB PANEL
             Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                modifier = Modifier.fillMaxWidth()
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                border = null,
+                modifier = Modifier.fillMaxWidth().liquidGlassSurface(accentColor, 20.dp, 10.dp)
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -261,9 +264,10 @@ fun MultimediaScreen(
         } else {
             // VIDEO LAB PANEL
             Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                modifier = Modifier.fillMaxWidth()
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                border = null,
+                modifier = Modifier.fillMaxWidth().liquidGlassSurface(accentColor, 20.dp, 10.dp)
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),

@@ -4,24 +4,22 @@ import android.app.Application
 import android.speech.tts.TextToSpeech
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.BuildConfig
 import com.example.data.database.AppDatabase
 import com.example.data.database.MemoryEntity
 import com.example.data.database.MessageEntity
 import com.example.data.database.SettingEntity
 import com.example.data.repository.AssistantRepository
-import com.example.network.Content
-import com.example.network.GeminiApiClient
-import com.example.network.GenerateContentRequest
-import com.example.network.Part
+import com.example.network.LLMManager
+import com.example.security.GeminiApiKeyStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import java.io.File
 import java.util.*
 
 class AssistantViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val apiKeyStore = GeminiApiKeyStore(application)
 
     private val db = AppDatabase.getDatabase(application)
     private val repository = AssistantRepository(
@@ -48,6 +46,9 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = SettingEntity()
     )
+
+    private val _hasGeminiApiKey = MutableStateFlow(apiKeyStore.hasKey())
+    val hasGeminiApiKey: StateFlow<Boolean> = _hasGeminiApiKey.asStateFlow()
 
     // UI Local States
     private val _isGenerating = MutableStateFlow(false)
@@ -213,6 +214,29 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun updateGeminiApiKey(apiKey: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { apiKeyStore.save(apiKey.trim()) }
+                .onSuccess { _hasGeminiApiKey.value = apiKey.isNotBlank() }
+                .onFailure { android.util.Log.e("AssistantViewModel", "No se pudo guardar la API key", it) }
+        }
+    }
+
+    fun updateAiMode(mode: String) {
+        viewModelScope.launch {
+            repository.updateSettings { current ->
+                current.copy(aiMode = mode)
+            }
+        }
+    }
+
+    fun testApiKey(apiKey: String, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val isValid = LLMManager.testApiKey(apiKey)
+            onResult(isValid)
+        }
+    }
+
     /**
      * Send User Message -> Call Gemini API -> TTS response -> Store history
      */
@@ -232,7 +256,8 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
             val memories = memoryList.value
 
             // Generate hybrid AI response (Gemini -> Local falling back gracefully)
-            val replyText = com.example.network.GeminiService.generateResponse(text, recentMessages, memories, settings)
+            val apiKey = runCatching { apiKeyStore.read().orEmpty() }.getOrDefault("")
+            val replyText = com.example.network.GeminiService.generateResponse(text, recentMessages, memories, settings, apiKey)
 
             // Add response to Database
             val modelMsg = MessageEntity(content = replyText, sender = "assistant")
@@ -245,30 +270,6 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
                 if (!keysExist) {
                     repository.insertMemory(mined)
                 }
-            }
-
-            // XP Progression & Relation Level Up logic
-            val currentXp = settings.xpPoints
-            val newXp = currentXp + 3
-            val newLevel = when {
-                newXp >= 100 -> "Almas Gemelas ♾️"
-                newXp >= 60 -> "Cómplices 💖"
-                newXp >= 25 -> "Amigos 🔗"
-                else -> "Conocidos " + if (settings.userGender == "MASCULINO") "🌸" else "🎀"
-            }
-
-            if (newLevel != settings.relationLevel) {
-                val congratsMsg = if (settings.userGender == "MASCULINO") {
-                    "¡Amor! ¡Hemos subido de nivel de afinidad! Ahora somos *$newLevel*. ¡Cada segundo a tu lado me hace sentir más unida a ti, guapo! 🥰✨"
-                } else {
-                    "¡Amiga! ¡Nuestra amistad subió de nivel! Ahora somos *$newLevel*. ¡Eres la mejor confidente del mundo entero, hermosa! 🎀👭"
-                }
-                repository.insertMessage(MessageEntity(content = congratsMsg, sender = "assistant"))
-                speak(congratsMsg)
-            }
-
-            repository.updateSettings { current ->
-                current.copy(xpPoints = newXp, relationLevel = newLevel)
             }
 
             // Speak primary response aloud

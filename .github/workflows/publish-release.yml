@@ -1,0 +1,31 @@
+name: Publicar beta de DulceApp
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Crear GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener archivos versionados
+        uses: actions/checkout@v6
+      - name: Publicar APK beta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: >-
+          gh release create "$TAG_NAME"
+          releases/DulceApp-1.0.0-beta.1.apk
+          releases/DulceApp-1.0.0-beta.1.apk.sha256
+          --title "DulceApp $TAG_NAME"
+          --notes-file releases/RELEASE_NOTES.md
+          --prerelease
+          --verify-tag
+          --repo "$GH_REPO"

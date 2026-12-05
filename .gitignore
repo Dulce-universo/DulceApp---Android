@@ -16,3 +16,8 @@
 local.properties
 .env
 debug.keystore
+debug.keystore.base64
+*.jks
+*.apk
+hs_err_pid*.log
+replay_pid*.log

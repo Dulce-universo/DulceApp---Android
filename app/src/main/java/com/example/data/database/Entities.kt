@@ -25,12 +25,13 @@ data class MemoryEntity(
 data class SettingEntity(
     @PrimaryKey val id: Int = 1,
     val userName: String = "Sebas",
-    val assistantType: String = "DULCE", // "DULCE" (Female 24) or "DIEGO" (Male 24)
+    val assistantType: String = "DULCE",
     val xpPoints: Int = 10,
-    val relationLevel: String = "Conocidos", // "Conocidos", "Amigos", "Cómplices", "Almas Gemelas"
+    val relationLevel: String = "Conocidos",
     val voiceSpeed: Float = 1.0f,
     val voicePitch: Float = 1.0f,
     val voiceEnabled: Boolean = true,
     val isLoggedIn: Boolean = false,
-    val userGender: String = "" // "MASCULINO" (romantic tone) or "FEMENINO" (best friend tone)
+    val userGender: String = "",
+    val aiMode: String = "AUTO"
 )

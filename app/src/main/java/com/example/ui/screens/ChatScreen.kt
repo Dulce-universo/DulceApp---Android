@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.database.MessageEntity
 import com.example.ui.viewmodel.AssistantViewModel
+import com.example.ui.theme.liquidGlassBackground
+import com.example.ui.theme.liquidGlassSurface
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,6 +69,7 @@ fun ChatScreen(
     val assistantName = "Dulce"
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = {
@@ -96,26 +99,18 @@ fun ChatScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFF0F0B1E),
+                    containerColor = Color.Transparent,
                     titleContentColor = Color.White,
                     actionIconContentColor = Color.White
                 )
             )
         },
-        modifier = modifier
+        modifier = modifier.liquidGlassBackground(primaryThemeColor)
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0xFF0F0B1E), // Cosmic space blue deep dark background
-                            Color(0xFF030105), // Galactic cosmic black bottom void
-                        )
-                    )
-                )
         ) {
             if (voiceModeActive) {
                 // VOICE MODE VIEW (Ambient glowing Orb canvas)
@@ -402,8 +397,11 @@ fun ChatScreen(
 
                 // BOTTOM TEXT INPUT FIELD
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    tonalElevation = 4.dp
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .liquidGlassSurface(primaryThemeColor, cornerRadius = 26.dp, elevation = 16.dp),
+                    color = Color.Transparent,
+                    tonalElevation = 0.dp
                 ) {
                     Row(
                         modifier = Modifier
@@ -510,9 +508,12 @@ fun MessageBubble(
                     RoundedCornerShape(16.dp, 16.dp, 16.dp, 0.dp)
                 },
                 colors = CardDefaults.cardColors(
-                    containerColor = if (isUser) primaryColor else bubbleBg
+                    containerColor = if (isUser) primaryColor else bubbleBg.copy(alpha = 0.58f)
                 ),
-                border = if (!isUser) androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.05f)) else null
+                border = if (!isUser) androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    Brush.linearGradient(listOf(Color.White.copy(alpha = 0.30f), primaryColor.copy(alpha = 0.18f), Color.White.copy(alpha = 0.08f)))
+                ) else null
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(
