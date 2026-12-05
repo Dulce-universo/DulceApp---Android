@@ -9,7 +9,7 @@ DulceApp es una asistente Android en desarrollo, con una interfaz Liquid Glass, 
 | Acceso | La pantalla y el perfil local están disponibles; el inicio de sesión real con Google aún no está conectado. |
 | Conversación y memoria | Chat e historial locales con recuerdos persistidos en Room. |
 | IA en la nube | Gemini opcional mediante una API key del usuario; la clave se cifra con Android Keystore. |
-| Voz | Síntesis de voz Android disponible. La conversación de voz de extremo a extremo sigue pendiente. |
+| Voz | Entrada por reconocimiento de voz de Android (es-CO), transcripción enviada al chat y respuesta por síntesis Android cuando está habilitada. La conversación continua manos libres sigue pendiente. |
 | Acciones del teléfono | La pantalla de agente aún es una simulación; no ejecuta acciones reales del sistema. |
 | Búsquedas web | Pendiente. |
 | Domótica | Pendiente. |
@@ -37,7 +37,7 @@ La APK de depuración queda en `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## APK beta para pruebas
 
-La beta `1.0.0-beta.1` está disponible en [GitHub Releases](https://github.com/Dulce-universo/DulceApp---Android/releases). Descarga `DulceApp-1.0.0-beta.1.apk` y verifica el archivo con el SHA-256 incluido junto al APK. Esta es una compilación beta de desarrollo, firmada localmente para permitir actualizar la instalación de prueba existente; no es una firma de publicación para distribución general.
+La beta más reciente está disponible en [GitHub Releases](https://github.com/Dulce-universo/DulceApp---Android/releases). La `1.1.0-beta.2` añade entrada de voz en español de Colombia. Descarga `DulceApp-1.1.0-beta.2.apk` y verifica el archivo con el SHA-256 incluido junto al APK. Esta es una compilación beta de desarrollo, firmada localmente para permitir actualizar la instalación de prueba existente; no es una firma de publicación para distribución general.
 
 La clave privada y sus contraseñas quedan fuera del repositorio. Para compilar otra APK local, configura `DULCE_RELEASE_KEYSTORE`, `DULCE_RELEASE_STORE_PASSWORD`, `DULCE_RELEASE_KEY_PASSWORD` y `DULCE_RELEASE_KEY_ALIAS` en `gradle.properties` del usuario o como variables de entorno y ejecuta:
 
@@ -45,7 +45,7 @@ La clave privada y sus contraseñas quedan fuera del repositorio. Para compilar 
 ./gradlew.bat assembleRelease
 ```
 
-El flujo de GitHub Actions puede publicar los assets de esta beta al crear un tag `v*`. Una futura publicación estable requiere una clave de firma de producción protegida y una revisión de permisos/capacidades.
+El flujo de GitHub Actions publica el APK y checksum correspondiente al tag `v*`. Una futura publicación estable requiere una clave de firma de producción protegida y una revisión de permisos/capacidades.
 ## Registro y plan
 
 Consulta [BITACORA.md](BITACORA.md) para el historial de cambios, pruebas en el dispositivo y las siguientes etapas de voz, búsquedas, acciones Android y domótica.

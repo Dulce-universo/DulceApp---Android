@@ -20,12 +20,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG_NAME: ${{ github.ref_name }}
-        run: >-
-          gh release create "$TAG_NAME"
-          releases/DulceApp-1.0.0-beta.1.apk
-          releases/DulceApp-1.0.0-beta.1.apk.sha256
-          --title "DulceApp $TAG_NAME"
-          --notes-file releases/RELEASE_NOTES.md
-          --prerelease
-          --verify-tag
-          --repo "$GH_REPO"
+        run: |
+          VERSION="${TAG_NAME#v}"
+          APK_PATH="releases/DulceApp-${VERSION}.apk"
+          CHECKSUM_PATH="${APK_PATH}.sha256"
+          test -f "$APK_PATH"
+          test -f "$CHECKSUM_PATH"
+          gh release create "$TAG_NAME" \
+            "$APK_PATH" \
+            "$CHECKSUM_PATH" \
+            --title "DulceApp $TAG_NAME" \
+            --notes-file releases/RELEASE_NOTES.md \
+            --prerelease \
+            --verify-tag \
+            --repo "$GH_REPO"

@@ -108,3 +108,14 @@ Empezar por seguridad y persistencia antes de ampliar capacidades: migración Ro
 - Rama subida: `codex/liquid-glass-secure-beta`, commit inicial `0fac912567b0f47e0b0dcafe57d17ad0216f1abe`; el tag apunta a ese commit. El `main` permanece sin cambios.
 - El conector GitHub devolvió HTTP 403 al crear el PR (“Resource not accessible by integration”). No se forzó el merge. Comparación lista para abrir el PR: https://github.com/Dulce-universo/DulceApp---Android/compare/main...codex/liquid-glass-secure-beta?expand=1
 - Enlace release: https://github.com/Dulce-universo/DulceApp---Android/releases/tag/v1.0.0-beta.1
+
+## 2026-12-05 — Primera entrada de voz conectada
+
+- Se retiró la interacción simulada del círculo de voz que enviaba frases aleatorias. Ahora inicia `RecognizerIntent.ACTION_RECOGNIZE_SPEECH` con idioma `es-CO`, modelo libre, una sola transcripción y prompt claro.
+- La transcripción reconocida se envía a `AssistantViewModel.sendMessage`; la respuesta usa la síntesis Android existente cuando la voz está habilitada. El control/captura queda bajo el servicio de reconocimiento del sistema. Se muestran mensajes si no hay servicio o se deniega la autorización.
+- Se agregó etiqueta visible “Toca y habla” en el círculo y texto de guía actualizado luego de inspeccionar la captura simulada. Captura: `app/src/test/screenshots/voice-input.png`.
+- Pruebas: `testDebugUnitTest recordRoborazziDebug assembleRelease` terminó `BUILD SUCCESSFUL`. Suite: 9 pruebas; 0 fallas. Nueva `SpeechInputTest` valida acción, idioma colombiano, máximo de resultados y prompt; `LiquidGlassScreensTest` valida el flujo visual del modo de voz. Captura visual revisada.
+- Beta: versión incrementada a `1.1.0-beta.2`, `versionCode=2`. Release APK pasó `apksigner verify` y mantiene el certificado local de desarrollo compatible con la instalación beta anterior. Tamaño 12,891,979 bytes; SHA-256 `d9571a6cf052d3ad836fe031710378c6f31f0613d59815811402a9e1a0f9ee66`.
+- Hardware: el teléfono sigue desconectado/ADB apagado como pidió el usuario; no se pudo probar reconocimiento en el Xiaomi. El proveedor de reconocimiento y su disponibilidad dependen del teléfono y deben verificarse cuando el usuario regrese.
+- Límite: es voz de una intervención; no hay escucha continua ni palabra de activación. No se ha habilitado control real del celular ni domótica.
+- Publicación: el workflow ahora toma el nombre de APK según el tag, listo para `v1.1.0-beta.2`.

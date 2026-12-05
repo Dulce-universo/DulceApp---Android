@@ -1,5 +1,9 @@
 package com.example.ui.screens
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.speech.RecognizerIntent
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
@@ -17,8 +21,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -36,6 +43,7 @@ import com.example.data.database.MessageEntity
 import com.example.ui.viewmodel.AssistantViewModel
 import com.example.ui.theme.liquidGlassBackground
 import com.example.ui.theme.liquidGlassSurface
+import com.example.ui.voice.createSpeechInputIntent
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -49,6 +57,37 @@ fun ChatScreen(
     val voiceModeActive by viewModel.voiceModeActive.collectAsStateWithLifecycle()
     val isSpeaking by viewModel.isSpeaking.collectAsStateWithLifecycle()
     val settings by viewModel.settingsState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var voiceCaptureActive by remember { mutableStateOf(false) }
+    val speechInputLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        voiceCaptureActive = false
+        if (result.resultCode == Activity.RESULT_OK) {
+            val recognizedText = result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+                ?.trim()
+            if (!recognizedText.isNullOrBlank()) {
+                viewModel.sendMessage(recognizedText)
+            } else {
+                Toast.makeText(context, "No alcancé a entenderte. Inténtalo otra vez.", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    fun startVoiceCapture() {
+        try {
+            voiceCaptureActive = true
+            speechInputLauncher.launch(createSpeechInputIntent())
+        } catch (_: ActivityNotFoundException) {
+            voiceCaptureActive = false
+            Toast.makeText(context, "No hay un servicio de reconocimiento de voz disponible.", Toast.LENGTH_LONG).show()
+        } catch (_: SecurityException) {
+            voiceCaptureActive = false
+            Toast.makeText(context, "Android no autorizó el uso del micrófono.", Toast.LENGTH_LONG).show()
+        }
+    }
 
     var textInput by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
@@ -143,7 +182,11 @@ fun ChatScreen(
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Text(
-                            text = if (isSpeaking) "Escuchando a $assistantName..." else "Pulsa y habla con DulceApp",
+                            text = when {
+                                voiceCaptureActive -> "Escuchando… habla con Dulce"
+                                isSpeaking -> "Dulce te está respondiendo…"
+                                else -> "Pulsa y habla con DulceApp"
+                            },
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
                             color = com.example.ui.theme.ArtisticAccentPlum,
@@ -171,17 +214,7 @@ fun ChatScreen(
                             shadowElevation = 12.dp,
                             modifier = Modifier
                                 .size(170.dp)
-                                .clickable {
-                                    // Simulates an interactive speech prompt in the gorgeous orb
-                                    val demoQueries = listOf(
-                                        "¿Cómo estás hoy cariño?",
-                                        "Cuéntame un chiste travieso",
-                                        "¿Qué planes proactivos tienes hoy?",
-                                        "Dime algo romántico"
-                                    )
-                                    val randomQuery = demoQueries.random()
-                                    viewModel.sendMessage(randomQuery)
-                                }
+                                .clickable(enabled = !voiceCaptureActive && !isGenerating) { startVoiceCapture() }
                                 .graphicsLayer(scaleX = scale, scaleY = scale)
                                 .testTag("orb_voice_button")
                         ) {
@@ -218,6 +251,13 @@ fun ChatScreen(
                                         Box(modifier = Modifier.size(5.dp, tickHeight2).clip(RoundedCornerShape(3.dp)).background(primaryThemeColor))
                                         Box(modifier = Modifier.size(5.dp, tickHeight3).clip(RoundedCornerShape(3.dp)).background(primaryThemeColor))
                                     }
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "Toca y habla",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color.White
+                                    )
                                 }
                             }
                         }
@@ -235,11 +275,13 @@ fun ChatScreen(
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Text(
-                                    text = if (isSpeaking) {
-                                        "\"¡Me alegra escucharte! Estoy lista para responder preguntas sobre nuestro viaje o tus alarmas. ✨\""
-                                    } else {
-                                        "\"¡Hola! Estaba pensando en tu viaje a Cartagena. ¿Quieres que reserve el hotel con vista al mar que te gustó? 🌊\""
-                                    },
+                                text = if (voiceCaptureActive) {
+                                    "Di tu pregunta cuando Android abra el reconocimiento de voz. Tu transcripción se enviará al chat para que Dulce te responda."
+                                } else if (isSpeaking) {
+                                    "Dulce está respondiendo con voz. Puedes volver a tocar el micrófono cuando termine."
+                                } else {
+                                    "Toca el círculo y habla. Puedes preguntar o pedir ayuda; Dulce usará la conversación normal para responder."
+                                },
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         color = Color.White.copy(alpha = 0.9f),
                                         fontWeight = FontWeight.Medium,
