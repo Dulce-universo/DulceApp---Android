@@ -101,3 +101,10 @@ Empezar por seguridad y persistencia antes de ampliar capacidades: migración Ro
 - Seguridad funcional ya cubierta en el incremento: Room v4 conserva datos vía migraciones explícitas; la Gemini API key usa Android Keystore/AES-GCM y queda fuera de backup; se retiró el doble incremento de XP. Las capacidades de web, login Google real, voz integral, domótica y acciones del sistema siguen declaradas como pendientes/simuladas.
 - Estado de hardware: servidor ADB detenido por petición del usuario. No se ejecutaron comandos ADB en esta sesión. Desconectar físicamente el cable USB sigue requiriendo hacerlo en el teléfono/PC.
 - Siguiente: revisar resultados de GitHub Actions tras el tag beta, confirmar que el usuario recibió la APK desde Releases y abrir una tarea separada para primera capacidad real (voz segura o búsqueda web) antes de activar controles del teléfono/domótica.
+
+## 2026-12-05 — Release beta publicado
+
+- GitHub Actions `Publicar beta de DulceApp` terminó correctamente (run #1) para el tag `v1.0.0-beta.1` y generó el prerelease con APK y checksum.
+- Rama subida: `codex/liquid-glass-secure-beta`, commit inicial `0fac912567b0f47e0b0dcafe57d17ad0216f1abe`; el tag apunta a ese commit. El `main` permanece sin cambios.
+- El conector GitHub devolvió HTTP 403 al crear el PR (“Resource not accessible by integration”). No se forzó el merge. Comparación lista para abrir el PR: https://github.com/Dulce-universo/DulceApp---Android/compare/main...codex/liquid-glass-secure-beta?expand=1
+- Enlace release: https://github.com/Dulce-universo/DulceApp---Android/releases/tag/v1.0.0-beta.1
